@@ -1,18 +1,23 @@
-# JBGS MuJoCo / SmolVLA 机器人仿真工作区
+# JBGS 
+## 技术路线
+- mujoco 3.？.?仿真环境，测试机器人在实验室环境的运行状况
+- 使用VLA模型端到端控制机械臂
+- slam扫描点云，规划路径
 
-这个目录是一个本地机器人仿真与 VLA 推理集成工作区。它把 MuJoCo 3.10、实验室场景、四足狗/机械臂模型、SmolVLA 本地权重、OpenPI Python 环境、ROS 2 SLAM 测试脚本和推理可视化 trace 放在同一个根目录下，方便在一台机器上完成建模、渲染、推理、执行回放和建图验证。
+## 项目进度
+### 仿真环境
+- mujoco环境配置完成，初步构建了
+- 场景通过SolidWorks完成建模并转化为URDF与xml的语言
+- 状态：初步完成，需要进一步细化螺丝刀、扳手等场景
 
-当前最完整的主线是：
+### VLA模型
+- 找到huggingface上使用同类型机械臂训练的SmolVLA权重，并在mujoco环境下测试了SmolVLA模型的推理
+- 配置好了openpi pi0的推理环境并进行了推理
+### Slam
+- 问zyx去 
 
-1. 使用 MuJoCo 加载 `worker_scene` 场景或紧凑桌面场景。
-2. 从三路固定 RGB 相机和 6 维关节状态构造 LeRobot / SmolVLA 输入。
-3. 加载本地 `models/smolvla_base` 和 `models/SmolVLM2-500M-Video-Instruct`。
-4. 生成连续 6 维关节目标，选择性写回 MuJoCo actuator。
-5. 把观测、动作、action queue、action chunk、执行前后状态和耗时写成 `smolvla_trace/` 报告。
 
-> 这里记录的是模型与仿真的可观测推理信号，例如图像输入、动作队列、关节目标和执行状态；不是模型隐藏的逐字思维链。
-
-## 顶层结构
+## 项目结构
 
 | 路径 | 作用 |
 | --- | --- |
@@ -107,8 +112,8 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `models/smolvla_base/` | LeRobot SmolVLA base policy checkpoint，包含 `config.json`、`model.safetensors`、policy pre/postprocessor 和归一化权重。 |
-| `models/SmolVLM2-500M-Video-Instruct/` | SmolVLA 使用的 VLM backbone/tokenizer，包含 `model.safetensors`、tokenizer、processor 和 generation config。 |
+| `models/smolvla_base/` | LeRobot SmolVLA base policy checkpoint。真正的 policy 权重在 `model.safetensors`，`config.json` 定义 policy 结构，`policy_preprocessor.json` / `policy_preprocessor_step_5_normalizer_processor.safetensors` 负责输入归一化，`policy_postprocessor.json` / `policy_postprocessor_step_0_unnormalizer_processor.safetensors` 负责输出反归一化。 |
+| `models/SmolVLM2-500M-Video-Instruct/` | SmolVLA 使用的 VLM backbone/tokenizer。核心权重在 `model.safetensors`，其余 `tokenizer*.json`、`processor_config.json`、`preprocessor_config.json`、`generation_config.json` 等文件共同组成本地推理目录。 |
 
 `smolvla_infer.py` 默认使用这两个目录，并开启 `local_files_only=True`，因此完整推理不依赖在线拉取权重。缺少 VLM backbone 时，可以在 `worker_scene` 里运行 `./download_smolvlm.sh` 下载。
 
@@ -127,6 +132,30 @@ openpi/.venv/bin/python
 - `scripts/`：训练、服务、统计等脚本。
 - `docs/`：Docker、远程推理、归一化统计等说明。
 - `pyproject.toml` / `uv.lock`：uv 管理的依赖配置。
+
+### SmolVLA 部署方式
+
+SmolVLA 在这个工作区里是“本地 checkpoint + 本地 VLM backbone + 本地 MuJoCo 场景”三件套，不依赖外部推理服务。
+
+1. 启动入口是 `mujoco-3.10.0/model/worker_scene/run_smolvla_infer.sh`。
+   - 默认解释器：`openpi/.venv/bin/python`
+   - 默认 policy 目录：`models/smolvla_base`
+   - 默认 VLM 目录：`models/SmolVLM2-500M-Video-Instruct`
+   - 默认离屏参数：`MUJOCO_GL=osmesa`、`PYOPENGL_PLATFORM=osmesa`
+   - 默认缓存：`HF_HOME=.hf_cache`
+2. 真正的推理逻辑在 `mujoco-3.10.0/model/worker_scene/smolvla_infer.py`。
+   - `PreTrainedConfig.from_pretrained(..., local_files_only=True)`
+   - `SmolVLAPolicy.from_pretrained(..., local_files_only=True)`
+   - `make_pre_post_processors(...)` 会从同一个 `model_dir` 读取预处理和后处理器
+3. policy 参数文件都放在 `models/smolvla_base/`。
+   - `model.safetensors` 是实际权重
+   - `config.json` 定义 policy 结构
+   - `policy_preprocessor.json` 和 `policy_preprocessor_step_5_normalizer_processor.safetensors` 负责输入归一化
+   - `policy_postprocessor.json` 和 `policy_postprocessor_step_0_unnormalizer_processor.safetensors` 负责输出反归一化
+4. VLM 参数文件都放在 `models/SmolVLM2-500M-Video-Instruct/`。
+   - `model.safetensors` 是 backbone 权重
+   - tokenizer / processor / generation 配置文件都在同一个目录里
+5. 如果需要改目录，可以直接传 `--model-dir` 和 `--vlm-model-dir`；如果目录缺失，脚本会直接报错，不会偷偷联网下载。
 
 ## 主要工作流
 
@@ -222,18 +251,17 @@ step 49: queue 1  -> 0
 
 ### 4. 回放最近一次 SmolVLA trace
 
-回放脚本读取最新 `smolvla_trace/trace.json`，把保存下来的动作序列重新写入 MuJoCo actuator，并在 viewer 中播放。
+回放脚本读取最新 `smolvla_trace/trace.json`，把保存下来的动作序列重新写入 MuJoCo actuator。可以开 viewer 回放，也可以直接导出 MP4。
 
 ```bash
 cd /home/ee304/jbgs
 
-openpi/.venv/bin/python \
-  mujoco-3.10.0/model/worker_scene/replay_smolvla_trace.py \
-  --loop \
-  --reset-each-loop
+/home/ee304/jbgs/mujoco-3.10.0/model/worker_scene/run_replay_smolvla_trace.sh \
+  --video-out mujoco-3.10.0/model/worker_scene/smolvla_trace/replay.mp4
 ```
 
-默认固定视角是 `camera2`。关闭 MuJoCo viewer 窗口即可退出。
+默认固定视角是 `camera2`。如果想开窗口，直接运行
+`mujoco-3.10.0/model/worker_scene/replay_smolvla_trace.py`，关闭 MuJoCo viewer 窗口即可退出。
 
 ### 5. 重新生成 SmolVLA 桌面场景
 
@@ -484,6 +512,7 @@ SmolVLA 包装脚本               mujoco-3.10.0/model/worker_scene/run_smolvla_
 SmolVLA 场景                   mujoco-3.10.0/model/worker_scene/smolvla_scene.xml
 SmolVLA trace HTML             mujoco-3.10.0/model/worker_scene/smolvla_trace/index.html
 trace 回放                     mujoco-3.10.0/model/worker_scene/replay_smolvla_trace.py
+SmolVLA 回放视频               mujoco-3.10.0/model/worker_scene/run_replay_smolvla_trace.sh
 大实验室场景                   mujoco-3.10.0/model/worker_scene/scene.xml
 机器人装配                     mujoco-3.10.0/model/worker_scene/build_robot.py
 2D SLAM 启动                   mujoco-3.10.0/model/worker_scene/slam/run_slam.sh
@@ -492,3 +521,107 @@ OpenPI 环境                    openpi/.venv/bin/python
 SmolVLA checkpoint             models/smolvla_base
 SmolVLM2 backbone              models/SmolVLM2-500M-Video-Instruct
 ```
+
+## 环境配置与部署步骤
+
+先把系统依赖和 Python 环境搭起来，再放模型权重，最后做功能验证。
+
+### 1. 目录前提
+
+这个工作区默认把 `mujoco-3.10.0/`、`openpi/`、`models/` 放在同一级目录下。SmolVLA 相关脚本默认也在这个根目录下运行，因此如果你换了路径，最好保持这三个目录的相对位置不变。
+
+### 2. 系统依赖
+
+SmolVLA 和 MuJoCo 这套流程会同时碰到 GUI OpenGL、离屏渲染和视频导出，所以基础系统依赖至少要覆盖以下几类：
+
+- `libgl1`、`libglfw3`：MuJoCo viewer / GLFW 相关
+- `libosmesa6`：无窗口离屏渲染
+- `ffmpeg`：MP4 导出
+- ROS 2 Foxy 相关包：只有在跑 SLAM / Nav2 时才需要
+
+一个比较直接的安装方式是：
+
+```bash
+sudo apt update
+sudo apt install -y libgl1 libglfw3 libosmesa6 ffmpeg
+sudo apt install -y ros-foxy-slam-toolbox ros-foxy-nav2-map-server ros-foxy-rviz2
+```
+
+如果你只做 SmolVLA 推理，不跑 ROS SLAM，可以先不装 Foxy 相关包。
+
+### 3. Python 环境
+
+这个项目实际上分成三套 Python 运行环境：
+
+| 用途 | 推荐环境 | 说明 |
+| --- | --- | --- |
+| SmolVLA 推理 | `openpi/.venv/bin/python`，Python 3.11 | `run_smolvla_infer.sh` 默认使用这个解释器。 |
+| MuJoCo 3.10 建模 | 系统 Python 3.11 + MuJoCo 3.10 | `build_scene.py`、`build_robot.py`、`build_smolvla_scene.py` 使用这一套。 |
+| ROS Foxy 桥接 | Python 3.8 + MuJoCo 3.2.3 | Foxy 的 `rclpy` 绑定是 cpython-38，桥接要加载 `*_py38.xml`。 |
+
+如果你需要在新机器上复现 `openpi/.venv`，进入 `openpi/` 后按它自己的安装流程来：
+
+```bash
+cd /home/ee304/jbgs/openpi
+GIT_LFS_SKIP_SMUDGE=1 uv sync
+GIT_LFS_SKIP_SMUDGE=1 uv pip install -e .
+```
+
+`GIT_LFS_SKIP_SMUDGE=1` 是为了避免依赖拉取时把大体积权重文件一起抓下来。完成后，SmolVLA 相关脚本就统一使用 `openpi/.venv/bin/python`。
+
+### 4. 模型权重
+
+这套部署依赖两个本地模型目录：
+
+- `models/smolvla_base/`：SmolVLA policy checkpoint
+- `models/SmolVLM2-500M-Video-Instruct/`：SmolVLM2 backbone / tokenizer
+
+如果第二个目录不在本机，可以在 `worker_scene` 目录里运行：
+
+```bash
+./download_smolvlm.sh
+```
+
+推理脚本默认是本地加载，所以这两个目录都应该完整存在于磁盘上。
+
+### 5. 环境变量
+
+`run_smolvla_infer.sh` 会替你设好最关键的运行参数：
+
+- `SMOLVLA_MODEL_DIR=models/smolvla_base`
+- `SMOLVLA_VLM_MODEL_DIR=models/SmolVLM2-500M-Video-Instruct`
+- `MUJOCO_GL=osmesa`
+- `PYOPENGL_PLATFORM=osmesa`
+- `HF_HOME=.hf_cache`
+
+如果机器上的 OSMesa 库路径不同，可以显式覆盖：
+
+```bash
+SMOLVLA_OSMESA_LIB=/path/to/libOSMesa.so ./mujoco-3.10.0/model/worker_scene/run_smolvla_infer.sh --scene-check-only
+```
+
+### 6. 功能验证
+
+建议按下面顺序做验证，这样出问题时能快速定位是环境、模型还是场景本身有问题：
+
+```bash
+# 先验证场景编译和三路相机预览
+./mujoco-3.10.0/model/worker_scene/run_smolvla_infer.sh --scene-check-only --preview
+
+# 再验证完整推理
+./mujoco-3.10.0/model/worker_scene/run_smolvla_infer.sh --device cpu --steps 1 --apply --trace --preview
+
+# 需要时再导出回放视频
+./mujoco-3.10.0/model/worker_scene/run_replay_smolvla_trace.sh --video-out mujoco-3.10.0/model/worker_scene/smolvla_trace/replay.mp4
+
+# 如果要跑 ROS SLAM，再切到 Foxy 环境
+source /opt/ros/foxy/setup.bash
+./mujoco-3.10.0/model/worker_scene/slam/run_slam.sh --fresh --view --rviz
+```
+
+### 7. 部署时最容易弄错的地方
+
+- `models/smolvla_base/model.safetensors` 才是 policy 权重，不是 `smolvla_scene.xml`
+- `openpi/.venv/bin/python` 和系统 `python3` 不是一回事，别混用
+- ROS Foxy 只在 SLAM / Nav2 这条线里需要，SmolVLA 推理本身不依赖 ROS
+- 无窗口导出视频时要走 OSMesa，不要直接硬开 viewer

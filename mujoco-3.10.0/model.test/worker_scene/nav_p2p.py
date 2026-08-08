@@ -1,12 +1,12 @@
 #!/usr/bin/env python3.8
-"""点对点导航节点：slam_toolbox 地图 + TF 定位 + A* 规划 + 路径跟随。"""
+"""点对点导航节点：3D SLAM 地图 + TF 定位 + Lazy Theta* 规划 + 路径跟随。"""
 
-# Mrs.yokik,Keep up the good work!
+# Mrs.yoki,Keep up the good work!
 
 """链路:
-  /map(占据栅格) + TF(map->odom->base_footprint)  ->  A* 规划
+  /map(占据栅格) + TF(map->odom->base_footprint)  ->  Lazy Theta* 规划
   /nav_goal(目标点)  ->  触发规划
-  A* 路径  ->  纯追踪跟随(全向底盘, 可侧移)  ->  /cmd_vel
+  Lazy Theta* 路径(any-angle)  ->  纯追踪跟随(全向底盘, 可侧移)  ->  /cmd_vel
   slam_bridge.py 收到外部 /cmd_vel 会自动停止巡视、交出控制权。
 
 必须 python3.8 跑（同 slam_bridge.py，Foxy 的 rclpy 只有 cpython-38 扩展），
@@ -22,7 +22,7 @@ use_sim_time 必须 true（桥接发布 /clock）。
 发布:
   /cmd_vel    geometry_msgs/Twist
   /nav_path   nav_msgs/Path
-  /nav_status std_msgs/String              状态: IDLE/PLANNING/FOLLOWING/ARRIVED/NO_MAP/STUCK/UNREACHABLE
+  /nav_status std_msgs/String              状态: IDLE/PLANNING/FOLLOWING/ARRIVED/NO_MAP/NO_POSE/STUCK/UNREACHABLE
 
 用法:
   # 终端1: 先跑建图(slam_toolbox) + 桥接，让狗巡视建图:
@@ -71,7 +71,7 @@ MAX_PLAN_FAIL = 3            # 连续规划失败几次后报 UNREACHABLE
 
 # --- 状态 ---
 S_IDLE, S_PLANNING, S_FOLLOWING = "IDLE", "PLANNING", "FOLLOWING"
-S_ARRIVED, S_NO_MAP, S_STUCK, S_UNREACH = "ARRIVED", "NO_MAP", "STUCK", "UNREACHABLE"
+S_ARRIVED, S_NO_MAP, S_NO_POSE, S_STUCK, S_UNREACH = "ARRIVED", "NO_MAP", "NO_POSE", "STUCK", "UNREACHABLE"
 
 
 def _wrap(a):
@@ -223,6 +223,28 @@ class NavP2P(Node):
         r_infl = (ROBOT_RADIUS + INFLATE) / m.info.resolution
         self.cost = np.where(dist < r_infl, 1.0, 0.0)
 
+        # 房间四面墙：rtabmap 栅格常漏扫墙体，若不强制设障碍，
+        # 规划器会画"穿墙直线"，狗撞墙后原地卡死。
+        self._add_room_walls()
+
+    def _add_room_walls(self):
+        """把实验室四面墙(静物)写进代价栅格。坐标均为 map 系。"""
+        if self.cost is None or self.map is None:
+            return
+        o = self.map.info.origin.position
+        r = self.map.info.resolution
+        h, w = self.grid_shape
+        xs = o.x + (np.arange(w) + 0.5) * r     # 每列中心 x (map系)
+        ys = o.y + (np.arange(h) + 0.5) * r     # 每行中心 y (map系)
+        X, Y = np.meshgrid(xs, ys)
+        d = np.minimum.reduce([
+            np.abs(X - (-3.5)),     # 西墙 x=-3.5
+            np.abs(X - 11.5),       # 东墙 x=11.5
+            np.abs(Y - (-3.0)),     # 南墙 y=-3
+            np.abs(Y - 3.0),        # 北墙 y=3
+        ])
+        self.cost[d < 0.15] = 1.0
+
     # ---------------- 目标与规划 ----------------
     def on_goal(self, msg):
         p = msg.pose.position
@@ -266,7 +288,7 @@ class NavP2P(Node):
         path = self._astar(sx, sy, gx, gy)
         if path is None:
             self.plan_fail += 1
-            self.get_logger().warn("A* 规划失败 (起点或目标被障碍包围?)")
+            self.get_logger().warn("Lazy Theta* 规划失败 (起点或目标被障碍包围?)")
             self._check_plan_fail()
             return
         self.plan_fail = 0
@@ -304,29 +326,28 @@ class NavP2P(Node):
             if ckey in closed:
                 continue
 
-            # Lazy check: verify LOS to parent's parent
+            # Lazy check: verify LOS to parent (修复: 原实现校验祖父点, 且父点为起点时
+            # 跳过校验, 导致穿过障碍的"起点->终点"捷径永远不被发现)
             px, py = parent[ckey]
             if (px, py) != (cx, cy):
-                pkey = px * h + py
-                ppx, ppy = parent[pkey]
-                if (ppx, ppy) != (px, py):
-                    if not self._line_of_sight(ppx, ppy, cx, cy):
-                        # LOS failed — fallback: find best g among neighbors
-                        best_g = 1e18
-                        best_p = (px, py)
-                        for dx, dy, cost in DIRS:
-                            nx, ny = cx + dx, cy + dy
-                            nkey = nx * h + ny
-                            if nkey in closed and nkey in gcost:
-                                d = math.hypot(cx - nx, cy - ny)
-                                g_via = gcost[nkey] + d
-                                if g_via < best_g:
-                                    best_g = g_via
-                                    best_p = (nx, ny)
+                if not self._line_of_sight(px, py, cx, cy):
+                    # LOS failed — fallback: find best g among neighbors
+                    best_g = 1e18
+                    best_p = (px, py)
+                    for dx, dy, cost in DIRS:
+                        nx, ny = cx + dx, cy + dy
+                        nkey = nx * h + ny
+                        if nkey in closed and nkey in gcost:
+                            d = math.hypot(cx - nx, cy - ny)
+                            g_via = gcost[nkey] + d
+                            if g_via < best_g:
+                                best_g = g_via
+                                best_p = (nx, ny)
                         parent[ckey] = best_p
                         gcost[ckey] = best_g
 
             if (cx, cy) == (gx, gy):
+                closed.add(ckey)
                 break
             closed.add(ckey)
 
@@ -360,7 +381,7 @@ class NavP2P(Node):
                     hh = math.hypot(nx - gx, ny - gy)
                     heapq.heappush(openq, (new_g + hh, nx, ny))
 
-        if goal_key not in parent or (goal_key not in closed and (sx, sy) != (gx, gy)):
+        if goal_key not in parent:
             return None
 
         # Reconstruct path
@@ -373,11 +394,35 @@ class NavP2P(Node):
         rev.append((sx, sy))
         return list(reversed(rev))
 
+    def _line_of_sight(self, x0, y0, x1, y1):
+        """Bresenham line check on inflated cost grid. Returns True if clear."""
+        h, w = self.grid_shape
+        dx = abs(x1 - x0)
+        dy = abs(y1 - y0)
+        sx = 1 if x1 > x0 else -1
+        sy = 1 if y1 > y0 else -1
+        err = dx - dy
+        cx, cy = x0, y0
+        while True:
+            if not (0 <= cx < w and 0 <= cy < h):
+                return False
+            if self.cost[cy, cx] > 0:
+                return False
+            if cx == x1 and cy == y1:
+                return True
+            e2 = 2 * err
+            if e2 > -dy:
+                err -= dy
+                cx += sx
+            if e2 < dx:
+                err += dx
+                cy += sy
+
     # ---------------- 位姿与跟随 ----------------
     def _get_pose(self):
         try:
             t = self.tf_buffer.lookup_transform(
-                "map", "base_footprint", Time(), Duration(seconds=0.2))
+                "map", "base_footprint", Time(), Duration(seconds=1.0))
         except Exception:
             return None
         x = t.transform.translation.x
@@ -394,6 +439,7 @@ class NavP2P(Node):
             return
         pose = self._get_pose()
         if pose is None:
+            self._set_status(S_NO_POSE)
             return
 
         # 到点判定
@@ -439,6 +485,12 @@ class NavP2P(Node):
                 best = k
             else:
                 break
+        # 修复: 当选中点就是狗自己脚下(距离≈0, 常见于2点直线路径+终点>LOOKAHEAD)
+        # 时, 指向下一个路径点, 否则线速度为0、狗只原地转向导致"被堵"死循环
+        if (best == idx and idx + 1 < len(self.path)
+                and math.hypot(self.path[idx][0] - pose[0],
+                               self.path[idx][1] - pose[1]) < 0.1):
+            best = idx + 1
         self.path_idx = best
         tx, ty = self.path[best]
 

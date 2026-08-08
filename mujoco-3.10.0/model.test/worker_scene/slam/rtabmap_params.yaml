@@ -57,7 +57,7 @@ rtabmap:
     Grid/CellSize: "0.05"
     Grid/RangeMax: "12.0"
     Grid/RangeMin: "0.2"
-    Grid/MaxGroundHeight: "0.15"
+    Grid/MaxGroundHeight: "0.04"
     Grid/MaxObstacleHeight: "2.5"
     Grid/NormalsSegmentation: "true"
     Grid/GroundIsObstacle: "false"

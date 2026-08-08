@@ -70,6 +70,7 @@ PATROL_V = 0.45
 PATROL_W = 0.8
 PATROL_TOL = 0.22
 PATROL_LOOP = True
+PATROL_MAX_LAPS = 0            # 巡视几圈后自动停止（0 = 无限循环）
 
 
 def yaw_to_quat(yaw):
@@ -80,7 +81,7 @@ def yaw_to_quat(yaw):
 
 
 class SlamBridge3D(Node):
-    def __init__(self, view=False, patrol=False, seed=0, no_lidar=False):
+    def __init__(self, view=False, patrol=False, seed=0, no_lidar=False, max_laps=PATROL_MAX_LAPS):
         super().__init__("mujoco_slam_bridge_3d")
         self.no_lidar = no_lidar
         self.model = mujoco.MjModel.from_xml_path(XML)
@@ -140,6 +141,8 @@ class SlamBridge3D(Node):
 
         self.cmd = (0.0, 0.0, 0.0)
         self.patrol = patrol
+        self.max_laps = max_laps
+        self._last_cmd_t = -10.0   # 看门狗：最近一次收到外部 /cmd_vel 的仿真时间
         self.wp = 1
         self.lap = 0
         self.odom_xy = np.zeros(2)
@@ -328,6 +331,7 @@ class SlamBridge3D(Node):
     def on_cmd_vel(self, msg):
         self.cmd = (msg.linear.x, msg.linear.y, msg.angular.z)
         self.patrol = False
+        self._last_cmd_t = self.data.time
 
     def _patrol_cmd(self):
         if self.wp >= len(PATROL_WAYPOINTS):
@@ -336,6 +340,11 @@ class SlamBridge3D(Node):
             self.wp = 1
             self.lap += 1
             self.get_logger().info("lap %d done, looping" % self.lap)
+            if self.max_laps > 0 and self.lap >= self.max_laps:
+                self.patrol = False
+                self.cmd = (0.0, 0.0, 0.0)
+                self.get_logger().info("巡视 %d 圈完成，自动停止，可以保存地图" % self.max_laps)
+                return (0.0, 0.0, 0.0)
         p = self._truth_pose()
         tx, ty = PATROL_WAYPOINTS[self.wp]
         dx, dy = tx - p[0], ty - p[1]
@@ -355,6 +364,9 @@ class SlamBridge3D(Node):
     def tick(self):
         if self.patrol:
             self.cmd = self._patrol_cmd()
+        elif self.data.time - self._last_cmd_t > 0.5:
+            # 看门狗：超过 0.5s 没有新速度指令就停车，避免狗带着最后一条指令跑飞
+            self.cmd = (0.0, 0.0, 0.0)
         vxb, vyb, wz = self.cmd
         yaw = self._base_yaw_world()
         c, s = math.cos(yaw), math.sin(yaw)
@@ -392,12 +404,14 @@ def main():
     ap.add_argument("--view", action="store_true", help="同时开 MuJoCo 查看器")
     ap.add_argument("--patrol", action="store_true", help="自动沿航点巡视")
     ap.add_argument("--no-lidar", action="store_true", help="不发布点云（用于离线导航）")
+    ap.add_argument("--laps", type=int, default=PATROL_MAX_LAPS,
+                    help="巡视几圈后自动停止并提示（0=无限循环）")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     rclpy.init()
     node = SlamBridge3D(view=args.view, patrol=args.patrol, seed=args.seed,
-                        no_lidar=args.no_lidar)
+                        no_lidar=args.no_lidar, max_laps=args.laps)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

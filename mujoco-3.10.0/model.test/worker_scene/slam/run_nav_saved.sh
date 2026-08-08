@@ -35,6 +35,7 @@ done
 
 # 清理遗留进程
 pkill -u "$USER" -f "slam_bridge.py" 2>/dev/null || true
+pkill -u "$USER" -f "slam_bridge_3d.py" 2>/dev/null || true
 pkill -u "$USER" -f "nav_p2p.py" 2>/dev/null || true
 pkill -u "$USER" -f "rviz2.*view_map" 2>/dev/null || true
 sleep 2
@@ -56,7 +57,7 @@ echo "      发布 map->odom 静态 TF ..."
 ros2 run tf2_ros static_transform_publisher 0 0 0 0 0 0 map odom --ros-args -p use_sim_time:=true &
 PIDS+=("$!")
 
-echo "[2/3] 起导航节点 (nav_p2p.py --use-saved) ..."
+echo "[2/3] 起导航节点 (nav_p2p.py --use-saved, Lazy Theta*) ..."
 python3.8 nav_p2p.py --use-saved &
 PIDS+=("$!")
 sleep 3
@@ -67,7 +68,7 @@ PIDS+=("$!")
 
 cat <<'EOF'
 
-=== 导航已启动（方案 B：保存地图 + A* 规划）===
+=== 导航已启动（方案 B：保存地图 + Lazy Theta* 规划）===
 
 操作方法：
   1. 在 RViz2 工具栏点 "2D Goal Pose"（Nav Goal 按钮）
