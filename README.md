@@ -8,13 +8,16 @@
 ### 仿真环境
 - mujoco环境配置完成，初步构建了
 - 场景通过SolidWorks完成建模并转化为URDF与xml的语言
-- 状态：初步完成，需要进一步细化螺丝刀、扳手等场景
+- 状态：初步完成，需要进一步细化螺丝刀、扳手等场景。
 
 ### VLA模型
 - 找到huggingface上使用同类型机械臂训练的SmolVLA权重，并在mujoco环境下测试了SmolVLA模型的推理
 - 配置好了openpi pi0的推理环境并进行了推理
+- 需要在仿真环境里使用键鼠操作，采集高质量数据集
+- 需要和学长线下采集数据，学长八月中旬休假结束
+
 ### Slam
-- 问zyx去 
+- 问zyx
 
 
 ## 项目结构
@@ -254,9 +257,8 @@ step 49: queue 1  -> 0
 回放脚本读取最新 `smolvla_trace/trace.json`，把保存下来的动作序列重新写入 MuJoCo actuator。可以开 viewer 回放，也可以直接导出 MP4。
 
 ```bash
-cd /home/ee304/jbgs
-
-/home/ee304/jbgs/mujoco-3.10.0/model/worker_scene/run_replay_smolvla_trace.sh \
+cd /home/ee304/jbgs/home/ee304/jbgs/mujoco-3.10.0/model/worker_scene
+./run_replay_smolvla_trace.sh \
   --video-out mujoco-3.10.0/model/worker_scene/smolvla_trace/replay.mp4
 ```
 
