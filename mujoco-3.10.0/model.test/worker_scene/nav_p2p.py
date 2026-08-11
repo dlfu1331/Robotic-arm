@@ -54,8 +54,8 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SAVED_MAP = os.path.join(HERE, "maps", "lab_map_3d.pgm")
-SAVED_YAML = os.path.join(HERE, "maps", "lab_map_3d.yaml")
+SAVED_MAP = os.path.join(HERE, "maps", "warehouse", "warehouse_map_3d.pgm")
+SAVED_YAML = os.path.join(HERE, "maps", "warehouse", "warehouse_map_3d.yaml")
 
 # --- 规划/跟随参数 ---
 ROBOT_RADIUS = 0.32          # 底盘碰撞盒半宽 0.315 + 余量
@@ -124,7 +124,19 @@ class NavP2P(Node):
                                                  self.on_goal, 10)
 
         self.create_timer(0.02, self.tick)     # 50 Hz 跟随
-        self._fallback_timer = self.create_timer(3.0, self._try_saved_map)
+
+        if use_saved:
+            # --use-saved 模式：立即加载地图，不订阅 /map
+            self.get_logger().info("--use-saved 模式，加载 %s" % SAVED_MAP)
+            self.map = self._load_saved_map()
+            if self.map is not None:
+                self._rebuild_cost()
+                self._publish_planning_map()
+            else:
+                self.get_logger().error("加载保存地图失败")
+        else:
+            # 在线模式：订阅 /map，3 秒后回退到保存地图
+            self._fallback_timer = self.create_timer(3.0, self._try_saved_map)
 
         self.get_logger().info(
             "nav_p2p up: robot_radius=%.2f inflate=%.2f lookahead=%.2f "
@@ -567,8 +579,16 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--use-saved", action="store_true",
-                    help="只用保存的 lab_map.pgm，不订阅在线 /map")
+                    help="只用保存的地图，不订阅在线 /map")
+    ap.add_argument("--scene", default="warehouse", choices=["lab", "warehouse"],
+                    help="选择场景地图 (默认: lab)")
     args = ap.parse_args()
+
+    # 根据场景设置地图路径
+    global SAVED_MAP, SAVED_YAML
+    scene_dir = os.path.join(HERE, "maps", args.scene)
+    SAVED_MAP = os.path.join(scene_dir, "%s_map_3d.pgm" % args.scene)
+    SAVED_YAML = os.path.join(scene_dir, "%s_map_3d.yaml" % args.scene)
 
     rclpy.init()
     node = NavP2P(use_saved=args.use_saved)

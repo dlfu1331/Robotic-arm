@@ -54,7 +54,7 @@ done
 
 if [ "$FRESH" = 1 ]; then
   echo "[fresh] 清理上次可能遗留的 MuJoCo/SLAM/RViz 进程 ..."
-  pkill -u "$USER" -f "slam_bridge.py" 2>/dev/null || true
+  pkill -u "$USER" -f "bridge_lab.py" 2>/dev/null || true
   pkill -u "$USER" -f "slam.launch.py" 2>/dev/null || true
   pkill -u "$USER" -f "async_slam_toolbox_node" 2>/dev/null || true
   pkill -u "$USER" -f "rviz2 .*slam.rviz" 2>/dev/null || true
@@ -83,7 +83,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "[1/2] 起 MuJoCo 桥接 (python3.8) ..."
-python3.8 slam_bridge.py "${BRIDGE_ARGS[@]}" &
+python3.8 slam/bridge/bridge_lab.py "${BRIDGE_ARGS[@]}" &
 PIDS+=("$!")
 sleep 3
 

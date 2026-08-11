@@ -1,8 +1,6 @@
 #!/usr/bin/env python3.8
 """把 MuJoCo 仿真桥接到 ROS 2，发布 3D 激光点云（PointCloud2）。
 
-与 slam_bridge.py 类似，但使用多层 3D 激光雷达（类 VLP-16）替代单层 2D 雷达。
-发布:
   /pointcloud  sensor_msgs/PointCloud2       16层×180束 = 2880 点/帧
   /odom        nav_msgs/Odometry             底盘里程计
   /clock       rosgraph_msgs/Clock           仿真时间
@@ -20,6 +18,8 @@ import argparse
 import math
 import os
 import struct
+import subprocess
+import threading
 
 import numpy as np
 
@@ -36,9 +36,9 @@ from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster, StaticTransformBroadcaster
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-XML_3D = os.path.join(HERE, "scene_with_robot_3d_py38.xml")
-XML_FALLBACK = os.path.join(HERE, "scene_with_robot_py38.xml")
-XML = XML_3D if os.path.exists(XML_3D) else XML_FALLBACK
+PROJECT_ROOT = os.path.join(HERE, "..", "..")
+XML_3D = os.path.join(PROJECT_ROOT, "model", "robot", "scene_with_robot_3d_py38.xml")
+XML = XML_3D
 
 # 3D 雷达参数（须与 build_robot.py 中 LIDAR3D_* 常量保持一致）
 NUM_LAYERS = 16
@@ -57,7 +57,12 @@ ODOM_TRANS_NOISE = 0.01
 ODOM_ROT_NOISE = 0.006
 SCAN_NOISE_STD = 0.012
 
-# 巡视航点（同 2D 版 slam_bridge.py）
+# 避障参数
+OBSTACLE_DIST = 0.45       # 前方障碍距离阈值（米）
+OBSTACLE_SLOW_DIST = 0.80  # 开始减速的距离
+OBSTACLE_FRONT_AZ = 30     # 前方扇区半角（±30° 范围内的射线索引数）
+
+# 巡视航点（实验室场景）
 PATROL_WAYPOINTS = [
     (-8.50, 0.00), (-8.00, -0.55), (-7.20, -1.30), (-6.50, -1.80),
     (-5.00, -1.80), (-4.00, -1.30), (-1.00, -1.40), (1.20, -1.10),
@@ -69,8 +74,8 @@ PATROL_WAYPOINTS = [
 PATROL_V = 0.45
 PATROL_W = 0.8
 PATROL_TOL = 0.22
-PATROL_LOOP = True
-PATROL_MAX_LAPS = 0            # 巡视几圈后自动停止（0 = 无限循环）
+PATROL_LOOP = False
+PATROL_MAX_LAPS = 1            # 巡视 1 圈后自动停止
 
 
 def yaw_to_quat(yaw):
@@ -86,7 +91,8 @@ class SlamBridge3D(Node):
         self.no_lidar = no_lidar
         self.model = mujoco.MjModel.from_xml_path(XML)
         self.data = mujoco.MjData(self.model)
-        mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
+        if self.model.nkey > 0:
+            mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
         mujoco.mj_forward(self.model, self.data)
         self.rng = np.random.RandomState(seed)
 
@@ -181,7 +187,8 @@ class SlamBridge3D(Node):
         v_step = (V_MAX - V_MIN) / (NUM_LAYERS - 1) if NUM_LAYERS > 1 else 0.0
         dirs = np.zeros((NUM_LAYERS, NUM_H_RAYS, 3), dtype=np.float32)
         for layer in range(NUM_LAYERS):
-            phi = V_MIN + layer * v_step
+            # XML 中 layer 0 对应最高仰角 V_MAX，layer 15 对应最低仰角 V_MIN
+            phi = V_MAX - layer * v_step
             cp, sp = math.cos(phi), math.sin(phi)
             for az in range(NUM_H_RAYS):
                 theta = -math.pi + 2 * math.pi * az / NUM_H_RAYS
@@ -298,6 +305,17 @@ class SlamBridge3D(Node):
         pts = (ranges[:, :, np.newaxis] * self._dirs)  # (16, 180, 3)
         pts_valid = pts[valid]  # (N, 3)
 
+        # 只保留导航有效高度范围内的点（雷达局部系，雷达高度约 0.95m）：
+        #   下限 z > -0.93 → 世界高度 > 0.02m（仅过滤地面回波）
+        #   上限 z <  1.55 → 世界高度 < 2.50m（过滤天花板）
+        z = pts_valid[:, 2]
+        pts_valid = pts_valid[(z > -0.93) & (z < 1.55)]
+
+        # 压平为 2D 切片：将 z 置零，避免 rtabmap 3D 投影漂移
+        if len(pts_valid) > 0:
+            pts_valid = pts_valid.copy()
+            pts_valid[:, 2] = 0.0
+
         # 构建 PointCloud2 消息
         msg = PointCloud2()
         msg.header.stamp.sec, msg.header.stamp.nanosec = s, ns
@@ -333,9 +351,53 @@ class SlamBridge3D(Node):
         self.patrol = False
         self._last_cmd_t = self.data.time
 
+    def _auto_save_map(self):
+        """巡视完成后自动保存地图（异步执行，不阻塞仿真）。"""
+        if getattr(self, "_map_saved", False):
+            return
+        self._map_saved = True
+        self.get_logger().info("开始自动保存地图 ...")
+
+        def _save():
+            script = os.path.join(PROJECT_ROOT, "slam", "save_map_3d.sh")
+            if os.path.isfile(script):
+                subprocess.run(["bash", script, "--scene", "lab"], cwd=PROJECT_ROOT)
+                self.get_logger().info("地图已自动保存到 maps/lab/ 目录")
+            else:
+                self.get_logger().warn("找不到 save_map_3d.sh，请手动保存")
+
+        threading.Thread(target=_save, daemon=True).start()
+
+    def _front_obstacle_dist(self):
+        """检测前方扇区最近障碍物距离。返回 (min_dist, side)，side>0 表示障碍偏右。"""
+        # gen_3d_xml 中射线经 q_hub=Rz(180°) 旋转，物理正前方对应 az=0。
+        # 前方扇区：az ∈ [0, FRONT_AZ] ∪ [H_RAYS-FRONT_AZ, H_RAYS-1]
+        min_dist = RANGE_MAX
+        left_sum = 0.0
+        right_sum = 0.0
+        for layer in range(4, 13):
+            for offset in range(OBSTACLE_FRONT_AZ):
+                # 右前方 az = offset (0,1,...,29)
+                r = self.data.sensordata[self.scan_adr[layer, offset]]
+                if RANGE_MIN < r < OBSTACLE_SLOW_DIST:
+                    if r < min_dist:
+                        min_dist = r
+                    right_sum += 1.0 / max(r, 0.1)
+                # 左前方 az = H_RAYS - 1 - offset (179,178,...,150)
+                az_l = NUM_H_RAYS - 1 - offset
+                r2 = self.data.sensordata[self.scan_adr[layer, az_l]]
+                if RANGE_MIN < r2 < OBSTACLE_SLOW_DIST:
+                    if r2 < min_dist:
+                        min_dist = r2
+                    left_sum += 1.0 / max(r2, 0.1)
+        # side > 0 表示右侧障碍更密集，应向左绕
+        side = right_sum - left_sum
+        return min_dist, side
+
     def _patrol_cmd(self):
         if self.wp >= len(PATROL_WAYPOINTS):
             if not PATROL_LOOP:
+                self._auto_save_map()
                 return (0.0, 0.0, 0.0)
             self.wp = 1
             self.lap += 1
@@ -343,7 +405,8 @@ class SlamBridge3D(Node):
             if self.max_laps > 0 and self.lap >= self.max_laps:
                 self.patrol = False
                 self.cmd = (0.0, 0.0, 0.0)
-                self.get_logger().info("巡视 %d 圈完成，自动停止，可以保存地图" % self.max_laps)
+                self.get_logger().info("巡视 %d 圈完成，自动保存地图 ..." % self.max_laps)
+                self._auto_save_map()
                 return (0.0, 0.0, 0.0)
         p = self._truth_pose()
         tx, ty = PATROL_WAYPOINTS[self.wp]
@@ -357,6 +420,23 @@ class SlamBridge3D(Node):
         want = math.atan2(dy, dx)
         err = math.atan2(math.sin(want - p[2]), math.cos(want - p[2]))
         wz = max(-PATROL_W, min(PATROL_W, 1.8 * err))
+
+        # 避障：检测前方障碍
+        obs_dist, obs_side = self._front_obstacle_dist()
+        if obs_dist < OBSTACLE_DIST:
+            # 太近：停止前进，原地侧移+转向绕行
+            dodge_dir = -1.0 if obs_side > 0 else 1.0  # 向障碍少的一侧
+            return (0.0, dodge_dir * 0.3, dodge_dir * PATROL_W * 0.8)
+        elif obs_dist < OBSTACLE_SLOW_DIST:
+            # 减速通过，微调方向避开
+            speed_scale = (obs_dist - OBSTACLE_DIST) / (OBSTACLE_SLOW_DIST - OBSTACLE_DIST)
+            dodge_dir = -1.0 if obs_side > 0 else 1.0
+            wz += dodge_dir * 0.4
+            wz = max(-PATROL_W, min(PATROL_W, wz))
+            if abs(err) > 0.35:
+                return (0.0, 0.0, wz)
+            return (PATROL_V * speed_scale * max(0.25, 1.0 - abs(err)), 0.0, wz)
+
         if abs(err) > 0.35:
             return (0.0, 0.0, wz)
         return (PATROL_V * max(0.25, 1.0 - abs(err)), 0.0, wz)

@@ -29,7 +29,7 @@ H_RAYS = 180
 V_LAYERS = 16
 V_MIN = math.radians(-15.0)
 V_MAX = math.radians(15.0)
-RANGE_MAX = 12.0
+RANGE_MAX = 8.0
 
 
 def quat_z(angle):

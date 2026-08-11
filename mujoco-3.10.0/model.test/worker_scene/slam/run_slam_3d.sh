@@ -9,7 +9,8 @@
 #   ./slam/run_slam_3d.sh --view       # 同时开 MuJoCo 查看器
 #   ./slam/run_slam_3d.sh --no-rviz    # 不开 rviz
 #   ./slam/run_slam_3d.sh --fresh      # 清理遗留进程后启动
-#   ./slam/run_slam_3d.sh --teleop     # 不自动巡视
+#   ./slam/run_slam_3d.sh --scene lab     # 用实验室场景
+#   ./slam/run_slam_3d.sh --scene warehouse  # 用仓库场景（默认）
 set -eo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,12 +41,12 @@ EOF
   exit 1
 fi
 
-if [ ! -f scene_with_robot_3d_py38.xml ]; then
-  if [ -f scene_with_robot_py38.xml ]; then
+if [ ! -f model/robot/scene_with_robot_3d_py38.xml ]; then
+  if [ -f model/robot/scene_with_robot_py38.xml ]; then
     echo "[auto] 未找到 3D-only 模型，自动从 scene_with_robot_py38.xml 生成 ..."
-    python3.8 gen_3d_xml.py || { echo "生成失败" >&2; exit 1; }
+    python3.8 model/robot/gen_3d_xml.py || { echo "生成失败" >&2; exit 1; }
   else
-    echo "缺 scene_with_robot_py38.xml，请先生成基础模型" >&2
+    echo "缺 model/robot/scene_with_robot_py38.xml，请先生成基础模型" >&2
     exit 1
   fi
 fi
@@ -53,23 +54,40 @@ fi
 BRIDGE_ARGS=(--patrol)
 WANT_RVIZ=1
 FRESH=0
+SCENE="warehouse"
 for a in "$@"; do
   case "$a" in
     --view)     BRIDGE_ARGS+=(--view) ;;
     --no-rviz)  WANT_RVIZ=0 ;;
     --fresh)    FRESH=1 ;;
     --teleop)   BRIDGE_ARGS=("${BRIDGE_ARGS[@]/--patrol/}") ;;
+    --scene)    : ;;  # 下面处理
+    lab|warehouse) SCENE="$a" ;;
     *)          BRIDGE_ARGS+=("$a") ;;
   esac
+done
+# 处理 --scene xxx 形式
+for ((i=1; i<=$#; i++)); do
+  if [[ "${!i}" == "--scene" ]]; then
+    j=$((i+1)); SCENE="${!j}"
+  fi
 done
 
 if [ "$FRESH" = 1 ]; then
   echo "[fresh] 清理遗留的 3D 桥接/rtabmap/RViz 进程 ..."
-  pkill -u "$USER" -f "slam_bridge_3d.py" 2>/dev/null || true
-  pkill -u "$USER" -f "rtabmap_3d.launch.py" 2>/dev/null || true
-  pkill -u "$USER" -f "rtabmap --delete_db_on_start" 2>/dev/null || true
-  pkill -u "$USER" -f "rviz2 .*slam_3d.rviz" 2>/dev/null || true
+  # 使用 -9 强制终止，避免僵尸进程导致 pkill 挂起
+  pkill -9 -u "$USER" -f "bridge_warehouse.py" 2>/dev/null || true
+  pkill -9 -u "$USER" -f "rtabmap_3d.launch.py" 2>/dev/null || true
+  pkill -9 -u "$USER" -f "rtabmap --delete_db_on_start" 2>/dev/null || true
+  pkill -9 -u "$USER" -f "rviz2.*slam_3d.rviz" 2>/dev/null || true
+  # 额外清理可能遗留的 point_cloud_assembler
+  pkill -9 -u "$USER" -f "point_cloud_assembler" 2>/dev/null || true
+  # 清理可能挂死的 ros2 daemon，避免后续 ros2 命令卡住
+  pkill -9 -u "$USER" -f "_ros2_daemon" 2>/dev/null || true
   sleep 2
+  # 重启 daemon 确保 ros2 CLI 能正常工作
+  ros2 daemon start 2>/dev/null || true
+  sleep 1
 fi
 
 EXISTING="$(ros2 node list 2>/dev/null | grep -E '^/mujoco_slam_bridge_3d$' || true)"
@@ -90,8 +108,17 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "[1/3] 起 MuJoCo 3D 点云桥接 (python3.8) ..."
-python3.8 slam_bridge_3d.py "${BRIDGE_ARGS[@]}" &
+# 根据场景选择桥接脚本
+if [ "$SCENE" = "lab" ]; then
+  BRIDGE_SCRIPT="slam/bridge/bridge_lab.py"
+elif [ "$SCENE" = "warehouse" ]; then
+  BRIDGE_SCRIPT="slam/bridge/bridge_warehouse.py"
+else
+  echo "未知场景: $SCENE（可选: lab, warehouse）" >&2; exit 1
+fi
+
+echo "[1/3] 起 MuJoCo 3D 点云桥接 (场景: $SCENE) ..."
+python3.8 "$BRIDGE_SCRIPT" "${BRIDGE_ARGS[@]}" &
 PIDS+=("$!")
 sleep 5
 

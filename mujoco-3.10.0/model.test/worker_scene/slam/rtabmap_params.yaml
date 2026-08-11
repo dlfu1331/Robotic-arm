@@ -25,7 +25,7 @@ rtabmap:
 
     # --- 注册策略：ICP（lidar-only）---
     Reg/Strategy: "1"
-    Reg/Force3DoF: "false"
+    Reg/Force3DoF: "true"
 
     # --- RGBD/图优化 ---
     RGBD/ProximityBySpace: "true"

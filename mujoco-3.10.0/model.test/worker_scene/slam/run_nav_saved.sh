@@ -26,16 +26,25 @@ unset ROSLISP_PACKAGE_DIRECTORIES ROS_DISTRO
 source /opt/ros/foxy/setup.bash
 
 BRIDGE_ARGS=()
+SCENE="warehouse"
 for a in "$@"; do
   case "$a" in
     --view) BRIDGE_ARGS+=(--view) ;;
+    --scene) : ;;
+    lab|warehouse) SCENE="$a" ;;
     *)      BRIDGE_ARGS+=("$a") ;;
   esac
 done
+# 处理 --scene xxx 形式
+for ((i=1; i<=$#; i++)); do
+  if [[ "${!i}" == "--scene" ]]; then
+    j=$((i+1)); SCENE="${!j}"
+  fi
+done
 
 # 清理遗留进程
-pkill -u "$USER" -f "slam_bridge.py" 2>/dev/null || true
-pkill -u "$USER" -f "slam_bridge_3d.py" 2>/dev/null || true
+pkill -u "$USER" -f "bridge_lab.py" 2>/dev/null || true
+pkill -u "$USER" -f "bridge_warehouse.py" 2>/dev/null || true
 pkill -u "$USER" -f "nav_p2p.py" 2>/dev/null || true
 pkill -u "$USER" -f "rviz2.*view_map" 2>/dev/null || true
 sleep 2
@@ -47,8 +56,17 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "[1/3] 起 MuJoCo 3D 仿真桥接 (slam_bridge_3d.py --no-lidar) ..."
-python3.8 slam_bridge_3d.py --no-lidar "${BRIDGE_ARGS[@]}" &
+# 根据场景选择桥接脚本
+if [ "$SCENE" = "lab" ]; then
+  BRIDGE_SCRIPT="slam/bridge/bridge_lab.py"
+elif [ "$SCENE" = "warehouse" ]; then
+  BRIDGE_SCRIPT="slam/bridge/bridge_warehouse.py"
+else
+  echo "未知场景: $SCENE（可选: lab, warehouse）" >&2; exit 1
+fi
+
+echo "[1/3] 起 MuJoCo 3D 仿真桥接 ($SCENE, --no-lidar) ..."
+python3.8 "$BRIDGE_SCRIPT" --no-lidar "${BRIDGE_ARGS[@]}" &
 PIDS+=("$!")
 sleep 5
 
@@ -57,8 +75,8 @@ echo "      发布 map->odom 静态 TF ..."
 ros2 run tf2_ros static_transform_publisher 0 0 0 0 0 0 map odom --ros-args -p use_sim_time:=true &
 PIDS+=("$!")
 
-echo "[2/3] 起导航节点 (nav_p2p.py --use-saved, Lazy Theta*) ..."
-python3.8 nav_p2p.py --use-saved &
+echo "[2/3] 起导航节点 (nav_p2p.py --use-saved --scene $SCENE) ..."
+python3.8 nav_p2p.py --use-saved --scene "$SCENE" &
 PIDS+=("$!")
 sleep 3
 

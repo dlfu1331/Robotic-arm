@@ -19,11 +19,14 @@ from rclpy.node import Node
 from geometry_msgs.msg import PoseStamped
 from std_msgs.msg import String
 
-MAP_ORIGIN_WORLD = (-8.5, 0.0)   # 世界系 -> map 系的偏移
+MAP_ORIGINS = {
+    "lab": (-8.5, 0.0),
+    "warehouse": (-9.0, -9.0),
+}
 
 
 class GoalSender(Node):
-    def __init__(self, x, y, frame, wait):
+    def __init__(self, x, y, frame, wait, scene):
         super().__init__("goal_sender")
         self._wait = wait
         self.pub = self.create_publisher(PoseStamped, "nav_goal", 10)
@@ -33,8 +36,9 @@ class GoalSender(Node):
 
         gx, gy = x, y
         if frame == "world":
-            gx = x - MAP_ORIGIN_WORLD[0]
-            gy = y - MAP_ORIGIN_WORLD[1]
+            origin = MAP_ORIGINS[scene]
+            gx = x - origin[0]
+            gy = y - origin[1]
         self.goal = (gx, gy)
         self.get_logger().info(
             "目标 -> map 系 (%.2f, %.2f)  (原输入 %s 系 (%.2f, %.2f))"
@@ -65,11 +69,12 @@ def main():
     ap.add_argument("x", type=float)
     ap.add_argument("y", type=float)
     ap.add_argument("--frame", choices=("map", "world"), default="map")
+    ap.add_argument("--scene", choices=("lab", "warehouse"), default="warehouse")
     ap.add_argument("--wait", action="store_true", help="发完等待到达/失败状态")
     args = ap.parse_args()
 
     rclpy.init()
-    node = GoalSender(args.x, args.y, args.frame, args.wait)
+    node = GoalSender(args.x, args.y, args.frame, args.wait, args.scene)
     node.send()
     if args.wait:
         node.spin_wait()

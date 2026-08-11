@@ -40,7 +40,7 @@ from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster, StaticTransformBroadcaster
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-XML = os.path.join(HERE, "scene_with_robot_py38.xml")
+XML = os.path.join(HERE, "model", "robot", "scene_with_robot_py38.xml")
 
 # 与 build_robot.py 的 LIDAR_* 常量保持一致
 NUM_RAYS = 360
@@ -58,10 +58,6 @@ ODOM_ROT_NOISE = 0.006         # 每弧度转动的角度噪声标准差(rad)
 # 激光测距噪声（Hokuyo/RPLidar 量级）
 SCAN_NOISE_STD = 0.012
 
-# 巡视航点（世界系 x,y）：绕房间走一圈再回到起点，给回环检测创造机会。
-# 狗初始朝世界 +x，因此第一段也朝 +x 方向进入南侧通道。北侧 x≈-3.5 有
-# shuttle_a 动态扫掠线；自动巡视没有避障层，所以闭环必经段避开那里，改走东侧
-# 下行后从南侧穿回西侧。MuJoCo 级仿真实测约 86 s 跑完全程 21 点。
 PATROL_WAYPOINTS = [
     (-8.50, 0.00),
     (-8.00, -0.55),

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # 起点对点导航节点。前提：slam_bridge.py + slam_toolbox 已在跑（./slam/run_slam.sh）。
 # 或使用 --use-saved 加载保存地图离线测试。
-# 目标点通过话题 /nav_goal 发送（map 系），例：
-#   ros2 topic pub -1 /nav_goal geometry_msgs/msg/PoseStamped \
-#     "{header: {frame_id: map}, pose: {position: {x: 4.5, y: 1.0}, orientation: {w: 1.0}}}"
+#
+# 用法:
+#   ./slam/run_nav.sh                          # 在线 /map（默认 lab）
+#   ./slam/run_nav.sh --scene warehouse        # 仓库场景
+#   ./slam/run_nav.sh --use-saved --scene lab  # 离线加载 lab 地图
 set -eo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,5 +21,4 @@ unset ROSLISP_PACKAGE_DIRECTORIES ROS_DISTRO
 # shellcheck disable=SC1091
 source /opt/ros/foxy/setup.bash
 
-# 默认只用在线 /map；--use-saved 则改用保存的 lab_map.pgm（可离线测试）
 exec python3.8 nav_p2p.py "$@"

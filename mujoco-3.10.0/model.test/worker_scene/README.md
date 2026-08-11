@@ -46,35 +46,75 @@ python3.8 gen_3d_xml.py
 - `maps/lab_map_3d.yaml` + `.pgm` — 2D 投影栅格（nav2 路径规划可用）
 - `maps/rtabmap.db` — 完整 3D 地图数据库（可离线导出 .pcd/.ply）
 
-## 文件结构
+## 项目目录结构
 
-### 模型文件
-| 文件 | 说明 |
-|------|------|
-| `scene.xml` | 场景模型（手工调整过，不要重新生成覆盖） |
-| `scene_with_robot_py38.xml` | 基准模型：场景 + 机器人 + 2D 雷达 |
-| `scene_with_robot_3d_py38.xml` | 3D 版：场景 + 机器人 + 3D 雷达（由 gen_3d_xml.py 生成）|
-
-### 脚本
-| 文件 | 说明 |
-|------|------|
-| `gen_3d_xml.py` | 从 2D XML 生成 3D 雷达版本（mujoco 3.2.3 可运行）|
-| `slam_bridge.py` | 2D 桥接：MuJoCo → /scan (LaserScan) |
-| `slam_bridge_3d.py` | 3D 桥接：MuJoCo → /pointcloud (PointCloud2) |
-| `build_robot.py` | 机器人装配脚本（需 mujoco ≥3.6，当前环境不可用） |
-| `build_scene.py` | 场景生成器（参考用，scene.xml 已手工修改）|
-
-### slam/ 目录
-| 文件 | 说明 |
-|------|------|
-| `run_slam.sh` | 2D SLAM 一键启动 |
-| `run_slam_3d.sh` | 3D SLAM 一键启动 |
-| `save_map_3d.sh` | 保存 3D 地图 |
-| `slam.launch.py` | slam_toolbox launch |
-| `rtabmap_3d.launch.py` | rtabmap launch |
-| `rtabmap_params.yaml` | rtabmap ICP-SLAM 参数 |
-| `slam.rviz` | 2D SLAM RViz 配置 |
-| `slam_3d.rviz` | 3D SLAM RViz 配置 |
+```
+worker_scene/
+├── README.md                    # 本文件，项目总览
+├── HOWTOSTART.md                # 新手入门指南
+├── interactive_view.py          # 交互查看场景：MuJoCo 主窗口 + 双手腕相机实时画面
+├── nav_p2p.py                   # 点对点导航：3D地图 + Lazy Theta* 规划 + 纯追踪跟随
+├── send_goal.py                 # 发送导航目标点（支持 map/world 坐标系）
+├── check_map.py                 # 检查 /map 建图进度（打印占据/自由/未知比例）
+├── smolvla_infer.py             # SmolVLA 视觉-语言-动作模型推理入口
+├── run_smolvla_infer.sh         # SmolVLA 推理启动脚本
+├── smolvla_scene.xml            # SmolVLA 桌面操作场景模型
+├── view_overview.png            # 场景全局预览图
+├── view_top.png                 # 场景俯视图
+│
+├── model/                       # MuJoCo 模型文件
+│   ├── assets/                  # 3D 网格和纹理资源
+│   │   ├── arm/                 # RM65 机械臂 STL（base_link ~ link_6）
+│   │   ├── dog/                 # 四足机械狗 STL（dog_visual_0~5）
+│   │   ├── hand/                # 灵巧手 STL（左手/右手各指段）
+│   │   ├── urdf/                # 原始 URDF 文件（RM65、dexhand 左右手）
+│   │   └── calib_board.png      # 标定板纹理
+│   ├── robot/                   # 机器人组装与场景集成
+│   │   ├── build_robot.py       # 机器人装配脚本（需 mujoco ≥3.6）
+│   │   ├── gen_3d_xml.py        # 从 2D XML 生成 3D 雷达版本
+│   │   ├── gen_warehouse_robot.py # 提取机器人注入仓库场景
+│   │   ├── robot.xml            # 纯机器人模型
+│   │   ├── robot_py38.xml       # Python 3.8 兼容机器人模型
+│   │   ├── scene_with_robot.xml          # 实验室 + 机器人
+│   │   ├── scene_with_robot_py38.xml     # 基准：实验室 + 机器人 + 2D 雷达
+│   │   ├── scene_with_robot_3d_py38.xml  # 3D版：实验室 + 机器人 + 3D 雷达
+│   │   └── warehouse_with_robot_3d.xml   # 仓库 + 机器人 + 3D 雷达
+│   └── scenes/                  # 纯场景定义
+│       ├── build_scene.py       # 场景生成器（参考用，scene.xml 已手工修改）
+│       ├── scene.xml            # 实验室场景（手工调整，勿覆盖）
+│       └── warehouse_with_obstacles_mujoco.xml  # 仓库场景（含障碍物）
+│
+├── slam/                        # SLAM 建图与导航相关
+│   ├── bridge/                  # MuJoCo → ROS 桥接节点
+│   │   ├── bridge_lab.py        # 实验室场景 3D 桥接
+│   │   ├── bridge_warehouse.py  # 仓库场景 3D 桥接
+│   │   └── legacy_2d/           # 旧版 2D SLAM 桥接（已弃用）
+│   │       ├── bridge_lab_2d.py
+│   │       └── slam.launch.py
+│   ├── run_slam.sh              # 2D SLAM 一键启动
+│   ├── run_slam_3d.sh           # 3D SLAM 一键启动
+│   ├── run_nav.sh               # 导航启动（在线建图模式）
+│   ├── run_nav_saved.sh         # 导航启动（加载已保存地图）
+│   ├── restart_nav.sh           # 重启导航栈
+│   ├── save_map_3d.sh           # 保存 3D 地图到 maps/
+│   ├── view_map.sh              # 离线查看已保存地图
+│   ├── rtabmap_3d.launch.py     # rtabmap ROS2 launch
+│   ├── rtabmap_params.yaml      # rtabmap ICP-SLAM 参数
+│   ├── mapper_params_online_async.yaml  # slam_toolbox 在线异步参数
+│   ├── slam.rviz                # 2D SLAM RViz 配置
+│   ├── slam_3d.rviz             # 3D SLAM RViz 配置
+│   └── view_map.rviz            # 地图查看 RViz 配置
+│
+├── maps/                        # 建图输出（SLAM 生成的地图文件）
+│   ├── lab_map.pgm / .yaml      # 2D 实验室栅格地图
+│   ├── lab_map_3d.pgm / .yaml   # 3D 投影 2D 栅格地图（nav2 可用）
+│   └── rtabmap.db               # 完整 3D 地图数据库
+│
+└── smolvla_trace/               # SmolVLA 推理可视化追踪
+    ├── index.html               # 可视化页面
+    ├── trace.json               # 推理轨迹数据
+    └── images/                  # 推理过程截图
+```
 
 ## 工作流说明
 

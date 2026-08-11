@@ -29,7 +29,7 @@ import math
 import mujoco
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ASSET_DIR = os.path.join(HERE, "assets")
+ASSET_DIR = os.path.join(HERE, "..", "assets")
 URDF_DIR = os.path.join(ASSET_DIR, "urdf")
 
 
@@ -93,7 +93,7 @@ LIDAR3D_H_RAYS = 180                    # 水平束数（2°/束，覆盖 360°�
 LIDAR3D_V_LAYERS = 16                   # 垂直层数
 LIDAR3D_V_MIN = math.radians(-15.0)     # 最低仰角(rad)
 LIDAR3D_V_MAX = math.radians(15.0)      # 最高仰角(rad)
-LIDAR3D_RANGE_MAX = 12.0
+LIDAR3D_RANGE_MAX = 8.0
 LIDAR3D_RANGE_MIN = 0.12
 
 

@@ -14,68 +14,68 @@
 
   <asset>
     <material name="dog_mat" rgba="0.35 0.37 0.4 1"/>
-    <mesh name="dog_mesh_0" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/dog/dog_visual_0.STL" scale="0.001 0.001 0.001"/>
-    <mesh name="dog_mesh_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/dog/dog_visual_1.STL" scale="0.001 0.001 0.001"/>
-    <mesh name="dog_mesh_2" content_type="model/stl" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/dog/dog_visual_2.STL" scale="0.001 0.001 0.001"/>
-    <mesh name="dog_mesh_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/dog/dog_visual_3.STL" scale="0.001 0.001 0.001"/>
-    <mesh name="dog_mesh_4" content_type="model/stl" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/dog/dog_visual_4.STL" scale="0.001 0.001 0.001"/>
-    <mesh name="dog_mesh_5" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/dog/dog_visual_5.STL" scale="0.001 0.001 0.001"/>
-    <mesh name="arm_l/base_link" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/base_link.STL"/>
-    <mesh name="arm_l/link_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_1.STL"/>
-    <mesh name="arm_l/link_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_2.STL"/>
-    <mesh name="arm_l/link_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_3.STL"/>
-    <mesh name="arm_l/link_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_4.STL"/>
-    <mesh name="arm_l/link_5" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_5.STL"/>
-    <mesh name="arm_l/link_6" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_6.STL"/>
-    <mesh name="hand_l/right_hand_base" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/right_hand_base.STL"/>
-    <mesh name="hand_l/r_f_link1_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link1_1.STL"/>
-    <mesh name="hand_l/r_f_link1_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link1_2.STL"/>
-    <mesh name="hand_l/r_f_link1_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link1_3.STL"/>
-    <mesh name="hand_l/r_f_link1_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link1_4.STL"/>
-    <mesh name="hand_l/r_f_link2_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link2_1.STL"/>
-    <mesh name="hand_l/r_f_link2_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link2_2.STL"/>
-    <mesh name="hand_l/r_f_link2_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link2_3.STL"/>
-    <mesh name="hand_l/r_f_link2_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link2_4.STL"/>
-    <mesh name="hand_l/r_f_link3_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link3_1.STL"/>
-    <mesh name="hand_l/r_f_link3_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link3_2.STL"/>
-    <mesh name="hand_l/r_f_link3_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link3_3.STL"/>
-    <mesh name="hand_l/r_f_link3_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link3_4.STL"/>
-    <mesh name="hand_l/r_f_link4_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link4_1.STL"/>
-    <mesh name="hand_l/r_f_link4_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link4_2.STL"/>
-    <mesh name="hand_l/r_f_link4_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link4_3.STL"/>
-    <mesh name="hand_l/r_f_link4_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link4_4.STL"/>
-    <mesh name="hand_l/r_f_link5_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link5_1.STL"/>
-    <mesh name="hand_l/r_f_link5_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link5_2.STL"/>
-    <mesh name="hand_l/r_f_link5_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link5_3.STL"/>
-    <mesh name="hand_l/r_f_link5_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/r_f_link5_4.STL"/>
-    <mesh name="arm_r/base_link" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/base_link.STL"/>
-    <mesh name="arm_r/link_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_1.STL"/>
-    <mesh name="arm_r/link_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_2.STL"/>
-    <mesh name="arm_r/link_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_3.STL"/>
-    <mesh name="arm_r/link_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_4.STL"/>
-    <mesh name="arm_r/link_5" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_5.STL"/>
-    <mesh name="arm_r/link_6" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/arm/link_6.STL"/>
-    <mesh name="hand_r/left_hand_base" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/left_hand_base.STL"/>
-    <mesh name="hand_r/l_f_link1_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link1_1.STL"/>
-    <mesh name="hand_r/l_f_link1_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link1_2.STL"/>
-    <mesh name="hand_r/l_f_link1_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link1_3.STL"/>
-    <mesh name="hand_r/l_f_link1_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link1_4.STL"/>
-    <mesh name="hand_r/l_f_link2_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link2_1.STL"/>
-    <mesh name="hand_r/l_f_link2_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link2_2.STL"/>
-    <mesh name="hand_r/l_f_link2_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link2_3.STL"/>
-    <mesh name="hand_r/l_f_link2_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link2_4.STL"/>
-    <mesh name="hand_r/l_f_link3_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link3_1.STL"/>
-    <mesh name="hand_r/l_f_link3_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link3_2.STL"/>
-    <mesh name="hand_r/l_f_link3_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link3_3.STL"/>
-    <mesh name="hand_r/l_f_link3_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link3_4.STL"/>
-    <mesh name="hand_r/l_f_link4_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link4_1.STL"/>
-    <mesh name="hand_r/l_f_link4_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link4_2.STL"/>
-    <mesh name="hand_r/l_f_link4_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link4_3.STL"/>
-    <mesh name="hand_r/l_f_link4_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link4_4.STL"/>
-    <mesh name="hand_r/l_f_link5_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link5_1.STL"/>
-    <mesh name="hand_r/l_f_link5_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link5_2.STL"/>
-    <mesh name="hand_r/l_f_link5_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link5_3.STL"/>
-    <mesh name="hand_r/l_f_link5_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/assets/hand/l_f_link5_4.STL"/>
+    <mesh name="dog_mesh_0" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/dog/dog_visual_0.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="dog_mesh_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/dog/dog_visual_1.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="dog_mesh_2" content_type="model/stl" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/dog/dog_visual_2.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="dog_mesh_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/dog/dog_visual_3.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="dog_mesh_4" content_type="model/stl" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/dog/dog_visual_4.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="dog_mesh_5" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/dog/dog_visual_5.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="arm_l/base_link" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/base_link.STL"/>
+    <mesh name="arm_l/link_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_1.STL"/>
+    <mesh name="arm_l/link_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_2.STL"/>
+    <mesh name="arm_l/link_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_3.STL"/>
+    <mesh name="arm_l/link_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_4.STL"/>
+    <mesh name="arm_l/link_5" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_5.STL"/>
+    <mesh name="arm_l/link_6" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_6.STL"/>
+    <mesh name="hand_l/right_hand_base" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/right_hand_base.STL"/>
+    <mesh name="hand_l/r_f_link1_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link1_1.STL"/>
+    <mesh name="hand_l/r_f_link1_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link1_2.STL"/>
+    <mesh name="hand_l/r_f_link1_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link1_3.STL"/>
+    <mesh name="hand_l/r_f_link1_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link1_4.STL"/>
+    <mesh name="hand_l/r_f_link2_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link2_1.STL"/>
+    <mesh name="hand_l/r_f_link2_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link2_2.STL"/>
+    <mesh name="hand_l/r_f_link2_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link2_3.STL"/>
+    <mesh name="hand_l/r_f_link2_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link2_4.STL"/>
+    <mesh name="hand_l/r_f_link3_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link3_1.STL"/>
+    <mesh name="hand_l/r_f_link3_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link3_2.STL"/>
+    <mesh name="hand_l/r_f_link3_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link3_3.STL"/>
+    <mesh name="hand_l/r_f_link3_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link3_4.STL"/>
+    <mesh name="hand_l/r_f_link4_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link4_1.STL"/>
+    <mesh name="hand_l/r_f_link4_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link4_2.STL"/>
+    <mesh name="hand_l/r_f_link4_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link4_3.STL"/>
+    <mesh name="hand_l/r_f_link4_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link4_4.STL"/>
+    <mesh name="hand_l/r_f_link5_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link5_1.STL"/>
+    <mesh name="hand_l/r_f_link5_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link5_2.STL"/>
+    <mesh name="hand_l/r_f_link5_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link5_3.STL"/>
+    <mesh name="hand_l/r_f_link5_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/r_f_link5_4.STL"/>
+    <mesh name="arm_r/base_link" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/base_link.STL"/>
+    <mesh name="arm_r/link_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_1.STL"/>
+    <mesh name="arm_r/link_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_2.STL"/>
+    <mesh name="arm_r/link_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_3.STL"/>
+    <mesh name="arm_r/link_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_4.STL"/>
+    <mesh name="arm_r/link_5" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_5.STL"/>
+    <mesh name="arm_r/link_6" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/arm/link_6.STL"/>
+    <mesh name="hand_r/left_hand_base" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/left_hand_base.STL"/>
+    <mesh name="hand_r/l_f_link1_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link1_1.STL"/>
+    <mesh name="hand_r/l_f_link1_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link1_2.STL"/>
+    <mesh name="hand_r/l_f_link1_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link1_3.STL"/>
+    <mesh name="hand_r/l_f_link1_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link1_4.STL"/>
+    <mesh name="hand_r/l_f_link2_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link2_1.STL"/>
+    <mesh name="hand_r/l_f_link2_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link2_2.STL"/>
+    <mesh name="hand_r/l_f_link2_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link2_3.STL"/>
+    <mesh name="hand_r/l_f_link2_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link2_4.STL"/>
+    <mesh name="hand_r/l_f_link3_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link3_1.STL"/>
+    <mesh name="hand_r/l_f_link3_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link3_2.STL"/>
+    <mesh name="hand_r/l_f_link3_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link3_3.STL"/>
+    <mesh name="hand_r/l_f_link3_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link3_4.STL"/>
+    <mesh name="hand_r/l_f_link4_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link4_1.STL"/>
+    <mesh name="hand_r/l_f_link4_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link4_2.STL"/>
+    <mesh name="hand_r/l_f_link4_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link4_3.STL"/>
+    <mesh name="hand_r/l_f_link4_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link4_4.STL"/>
+    <mesh name="hand_r/l_f_link5_1" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link5_1.STL"/>
+    <mesh name="hand_r/l_f_link5_2" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link5_2.STL"/>
+    <mesh name="hand_r/l_f_link5_3" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link5_3.STL"/>
+    <mesh name="hand_r/l_f_link5_4" file="/home/ee304/jbgs/mujoco-3.10.0/model.test/worker_scene/model/assets/hand/l_f_link5_4.STL"/>
   </asset>
 
   <worldbody>

@@ -21,8 +21,8 @@ import os
 
 # py3.8 + mujoco 3.2.3 只认识去掉 colorspace 属性的 *_py38.xml，自动按可加载性选择。
 XML_CANDIDATES = (
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "scene_with_robot.xml"),
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "scene_with_robot_py38.xml"),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "robot", "scene_with_robot.xml"),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "robot", "scene_with_robot_py38.xml"),
 )
 for _cand in XML_CANDIDATES:
     if os.path.exists(_cand):
